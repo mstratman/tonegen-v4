@@ -49,24 +49,24 @@ settings_t flash_read_settings() {
     P("flash_read_settings\n");
     settings_t rv = {0, 0, 0};
 
-    uint8_t *p;
+    // Records are 3 bytes, appended one after another, and never cross a page
+    // boundary. This must agree with how flash_update_settings() places them:
+    // a page with fewer than 3 bytes left is full, and its leftover bytes stay
+    // 0xFF. So scan page by page rather than stopping at the first 0xFF.
+    for (uint32_t page = 0; page < PAGES_PER_SECTOR; page++) {
+        const uint8_t *p = (const uint8_t *)(XIP_FLASH_START + page * FLASH_PAGE_SIZE);
 
-    // Erased flash has 0xFF in each byte, so find the last
-    // non-0xFF value
-    for (uint32_t addr = XIP_FLASH_START; addr < XIP_FLASH_END; addr++) {
-        p = (uint8_t *)addr;
-        // either the memory has never been saved to, or we went too far
-        // and the previous 3 bytes are our settings.
-        if (*p == 0xFF) {
-            // Blank sector: nothing saved yet, keep defaults. (Without this
-            // check we would read the 3 bytes *before* the sector.)
-            if (addr > XIP_FLASH_START + 2) {
-                rv.mode =       *(uint8_t *)(addr - 3);
-                rv.sample_num = *(uint8_t *)(addr - 2);
-                rv.tone_num =   *(uint8_t *)(addr - 1);
-            }
-            break;
+        uint32_t end = 0;  // offset of the first unwritten byte in this page
+        while (end < FLASH_PAGE_SIZE && p[end] != 0xFF) end++;
+
+        if (end >= 3) {
+            rv.mode =       p[end - 3];
+            rv.sample_num = p[end - 2];
+            rv.tone_num =   p[end - 1];
         }
+
+        // Room for another record here, so no later page has been used.
+        if (end + 2 < FLASH_PAGE_SIZE) break;
     }
 
     return rv;

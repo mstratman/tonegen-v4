@@ -58,7 +58,9 @@ settings_t flash_read_settings() {
         // either the memory has never been saved to, or we went too far
         // and the previous 3 bytes are our settings.
         if (*p == 0xFF) {
-            if (addr >= 3) {
+            // Blank sector: nothing saved yet, keep defaults. (Without this
+            // check we would read the 3 bytes *before* the sector.)
+            if (addr > XIP_FLASH_START + 2) {
                 rv.mode =       *(uint8_t *)(addr - 3);
                 rv.sample_num = *(uint8_t *)(addr - 2);
                 rv.tone_num =   *(uint8_t *)(addr - 1);

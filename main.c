@@ -188,7 +188,7 @@ int main() {
     settings_t settings = flash_read_settings();
     set_tone_num(settings.tone_num);
     set_sample_num(settings.sample_num);
-    mode = settings.mode;
+    mode = (settings.mode == MODE_TONE) ? MODE_TONE : MODE_SAMPLE;
     if (mode == MODE_SAMPLE) {
         gpio_put(PIN_LED_TONE, 0);
         gpio_put(PIN_LED_SAMPLE, 1);

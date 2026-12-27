@@ -128,7 +128,7 @@ void next_sample() {
 }
 
 void set_sample_num(uint8_t i) { 
-    recording_i = i; 
+    recording_i = (i < NUM_RECORDINGS) ? i : 0;  // ignore corrupt/unset values
     sample_i = 0;
 }
 uint8_t get_sample_num() { 

@@ -156,7 +156,7 @@ void next_tone() {
     PF("tone_i=%d\n", tone_i);
 }
 void set_tone_num(uint8_t i) {
-    tone_i = i;
+    tone_i = (i < NUM_TONES) ? i : 0;  // ignore corrupt/unset values
 }
 uint8_t get_tone_num() {
     return tone_i;
